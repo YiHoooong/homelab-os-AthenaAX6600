@@ -24,11 +24,25 @@ type rawPortRead struct {
 	sampleAt time.Time
 }
 
-func readSysfsPorts() ([]rawPortRead, map[string]bool) {
-	reads := make([]rawPortRead, 0, 6)
-	present := make(map[string]bool, 6)
+func candidatePortNames() []string {
+	var eths []string
 	for i := 0; i < 6; i++ {
 		name := fmt.Sprintf("eth%d", i)
+		if _, err := os.Stat(filepath.Join("/sys/class/net", name)); err == nil {
+			eths = append(eths, name)
+		}
+	}
+	if len(eths) > 0 {
+		return eths
+	}
+	return []string{"wan", "lan1", "lan2", "lan3", "lan4"}
+}
+
+func readSysfsPorts() ([]rawPortRead, map[string]bool) {
+	names := candidatePortNames()
+	reads := make([]rawPortRead, 0, len(names))
+	present := make(map[string]bool, len(names))
+	for _, name := range names {
 		base := filepath.Join("/sys/class/net", name)
 		if _, err := os.Stat(base); err != nil {
 			continue
@@ -81,7 +95,7 @@ func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now 
 			delete(a.rates.prevPortSamples, k)
 		}
 	}
-	if !present["eth0"] {
+	if !present["eth0"] && !present["wan"] {
 		a.rates.wanRatePending = true
 	}
 	for _, rd := range reads {
@@ -92,7 +106,7 @@ func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now 
 		if linkUp {
 			if prev, ok := a.rates.prevPortSamples[rd.name]; ok {
 				dt := rd.sampleAt.Sub(prev.ts).Seconds()
-				if rd.name == "eth0" {
+				if rd.name == "eth0" || rd.name == "wan" {
 					if dt > 0.2 && prev.rxValid && prev.txValid && rd.rxOK && rd.txOK {
 						nextRates := appendRate(a.rates.wanRates, rd.sampleAt, dt, rd.txB, rd.rxB, prev.txB, prev.rxB)
 						a.rates.wanRates = nextRates
@@ -115,7 +129,7 @@ func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now 
 					rxMbps = round3(float64(rxDelta) * 8.0 / 1e6 / dt)
 					txMbps = round3(float64(txDelta) * 8.0 / 1e6 / dt)
 				}
-			} else if rd.name == "eth0" {
+			} else if rd.name == "eth0" || rd.name == "wan" {
 				// First sample after startup, disconnect, or vanish establishes baseline only.
 				a.rates.wanRatePending = true
 			}
@@ -133,7 +147,7 @@ func applyPortReads(a *Agent, reads []rawPortRead, present map[string]bool, now 
 		} else {
 			// Link down: drop baseline so no rates are reported while down and reconnection re-baselines cleanly
 			delete(a.rates.prevPortSamples, rd.name)
-			if rd.name == "eth0" {
+			if rd.name == "eth0" || rd.name == "wan" {
 				a.rates.wanRatePending = true
 			}
 		}

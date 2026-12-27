@@ -12,7 +12,8 @@ import {
 } from "./v5/KubaiIcons";
 import type { EthernetPort, HardwareIOTelemetry, NetworkSnapshot } from "../types/network";
 import { FanControlCard } from "./FanControlCard";
-import { N150Chassis, frontKeys, rearKeys, type Perspective } from "./N150Chassis";
+import { frontKeys, rearKeys, type Perspective } from "./N150Chassis";
+import { AthenaAX6600Chassis } from "./AthenaAX6600Chassis";
 import {
   ExplodedInspector,
   N150ExplodedView,
@@ -392,7 +393,7 @@ export function N150ChassisTwin({ snap, feed }: { snap: NetworkSnapshot; feed: "
         <div className="bk-heading">
           <h3>
             <Cpu size={16} />
-            BKHD H31XF-N150
+            JDCloud Athena AX6600
           </h3>
           <span className={status ? "" : "bk-wide"}>{status || "Intel i226-V"}</span>
           {view === "rear" && !status && (
@@ -440,17 +441,7 @@ export function N150ChassisTwin({ snap, feed }: { snap: NetworkSnapshot; feed: "
               />
             </>
           ) : (
-            <N150Chassis
-              view={view}
-              rpm={fan?.rpm}
-              online={!status}
-              ports={ports}
-              io={io}
-              manual={manual}
-              onCamera={(view, manual) => setCamera({view, manual})}
-              artPrefix={artPrefix}
-              select={pickSocket}
-            />
+            <AthenaAX6600Chassis ports={snap.ports} view={view === "rear" ? "rear" : "front"} active={active?.id} onSelect={pickSocket} />
           )}
         </div>
         {view === "rear" ? (

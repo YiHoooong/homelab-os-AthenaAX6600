@@ -454,6 +454,9 @@ func (a *Agent) refreshAsyncMetrics() {
 		defer recoverTask("async.ap")
 		defer wg.Done()
 		apMap, apOk := fetchXiaomiAPTrafficd(a.life.ctx)
+		if !apOk {
+			apMap, apOk = fetchLocalOpenWrtWireless(a.life.ctx)
+		}
 		if a.life.ctx.Err() != nil {
 			return
 		}

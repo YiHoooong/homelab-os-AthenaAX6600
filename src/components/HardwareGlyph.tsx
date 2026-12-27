@@ -1,5 +1,5 @@
 import { tr } from "../i18n/index.ts";
-import { N150Chassis } from "./N150Chassis";
+import { AthenaGlyphIcon } from "./AthenaAX6600Chassis";
 import type { DeviceKind, EthernetPort } from "../types/network";
 
 export type GlyphKind =
@@ -172,7 +172,7 @@ const RD15_GEOM = (() => {
  */
 export function HardwareGlyph({
   kind,
-  ports,
+  ports: _ports,
   size = "md",
 }: {
   kind: GlyphKind;
@@ -220,7 +220,7 @@ export function HardwareGlyph({
         );
 
       case "gateway":
-        return <N150Chassis size={{xs:27, sm:35, md:86, lg:132}[size]} ports={ports} />;
+        return <AthenaGlyphIcon className={size === "lg" ? "h-24 w-24" : size === "md" ? "h-16 w-16" : size === "sm" ? "h-9 w-9" : "h-7 w-7"} />;
 
       case "ap":
       case "router-ap":
